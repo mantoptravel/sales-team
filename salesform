@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sales Portal - Mantop Travel</title>
+  
+  <!-- Bootstrap 5 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  
+  <style>
+    :root {
+      --primary-green: #198754;
+      --accent-green: #2ecc71;
+      --bg-light: #f4fbf7;
+      --text-dark: #2d3436;
+    }
+
+    body {
+      background-color: var(--bg-light);
+      color: var(--text-dark);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+
+    .app-header {
+      background: linear-gradient(135deg, var(--primary-green) 0%, #0e4b2e 100%);
+      color: white;
+      padding: 40px 15px;
+      text-align: center;
+      border-radius: 0 0 30px 30px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .container-sales {
+      max-width: 600px;
+      margin: auto;
+      padding: 0 15px 50px 15px;
+    }
+
+    .card-custom {
+      background: white;
+      padding: 25px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+      border: 1px solid rgba(0,0,0,0.02);
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary-green);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title::before {
+      content: "";
+      display: block;
+      width: 4px;
+      height: 20px;
+      background: var(--accent-green);
+      border-radius: 2px;
+    }
+
+    .form-label { font-weight: 600; font-size: 0.85rem; color: #555; margin-bottom: 8px; }
+    .form-control, .form-select { border-radius: 12px; padding: 12px; border: 2px solid #f1f3f5; transition: 0.2s; }
+    
+    .btn-search { background: var(--primary-green); color: white; border-radius: 12px; font-weight: 700; padding: 10px 25px; border: none; }
+    .btn-update { background: #0d6efd; color: white; border-radius: 14px; padding: 16px; font-weight: 700; width: 100%; border: none; box-shadow: 0 8px 15px rgba(13, 110, 253, 0.2); }
+
+    #update-ui, #selection-ui { display: none; }
+    
+    .selection-item {
+      padding: 15px;
+      border-radius: 12px;
+      border: 2px solid #f1f3f5;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .selection-item:hover {
+      border-color: var(--primary-green);
+      background-color: #f8fffb;
+    }
+
+    .checkbox-list { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+    .check-card { background: #f8f9fa; padding: 14px; border-radius: 12px; display: flex; align-items: center; cursor: pointer; transition: 0.2s; border: 1px solid transparent; }
+    .check-card:hover { background: #f1f3f5; border-color: #dee2e6; }
+    .check-card input { width: 20px; height: 20px; margin-right: 15px; cursor: pointer; }
+
+    #overlay {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255,255,255,0.92); z-index: 2000; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-header">
+    <h2 class="fw-bold">Sales Team - Mantop Travel</h2>
+    <p class="mb-0 opacity-75">Borang Kemaskini Maklumat</p>
+  </div>
+
+  <div class="container-sales">
+    
+    <!-- Step 1: Search -->
+    <div class="card-custom">
+      <div class="section-title">Carian Pelanggan</div>
+      <div class="input-group">
+        <input type="text" id="searchQuery" class="form-control" placeholder="Nama atau No. Passport...">
+        <button class="btn btn-search" onclick="handleSearch()">Cari</button>
+      </div>
+      <div id="searchMessage" class="mt-2 small"></div>
+    </div>
+
+    <!-- Selection UI (Partial Match Results) -->
+    <div id="selection-ui" class="card-custom">
+      <div class="section-title">Beberapa Nama Dijumpai</div>
+      <p class="text-muted small">Sila pilih pelanggan yang betul:</p>
+      <div id="selection-list"></div>
+    </div>
+
+    <!-- Step 2: Update Form -->
+    <div id="update-ui">
+      <div class="card-custom">
+        <div class="section-title">Maklumat Pelanggan</div>
+        <div><span class="text-muted small">NAMA:</span> <br> <strong id="view-nama" class="text-uppercase text-success"></strong></div>
+        <div class="mt-2"><span class="text-muted small">NO. PASSPORT:</span> <br> <strong id="view-passport"></strong></div>
+      </div>
+
+      <form id="updateForm">
+        <input type="hidden" id="rowNumber">
+
+        <div class="card-custom">
+          <div class="section-title">Kemaskini Status</div>
+          
+          <div class="mb-4">
+            <label class="form-label">Jenis Bilik</label>
+            <select class="form-select" id="field-bilik">
+              <option value="Ber-5">Ber-5</option>
+              <option value="Ber-4">Ber-4</option>
+              <option value="Ber-3">Ber-3</option>
+              <option value="Ber-2">Ber-2</option>
+            </select>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Pembayaran (Amount)</label>
+            <input type="text" class="form-control" id="field-bayar" placeholder="RM 0.00">
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Terima Dokumen</label>
+            <div class="checkbox-list">
+              <label class="check-card"><input type="checkbox" id="check-passport"> Passport</label>
+              <label class="check-card"><input type="checkbox" id="check-visa"> Visa</label>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Add On Pakej</label>
+            <div class="checkbox-list">
+              <label class="check-card"><input type="checkbox" id="check-train"> Bullet Train</label>
+              <label class="check-card"><input type="checkbox" id="check-makan"> Makan</label>
+              <label class="check-card"><input type="checkbox" id="check-insurans"> Insurans Tambahan</label>
+              <label class="check-card"><input type="checkbox" id="check-medical"> Medical card</label>
+            </div>
+          </div>
+
+          <div class="mb-0">
+            <label class="form-label">Nota Tambahan</label>
+            <textarea class="form-control" id="field-nota" rows="3"></textarea>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-update shadow">Simpan Perubahan</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div class="spinner-border text-success" role="status"></div>
+    <h5 class="mt-3 fw-bold">Memproses...</h5>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwgqUsLtL-XSLR7PA79-697X6nqMqpTt9HSBvhVMgEPsqOXcsM0jIt9NUpeM833-qxx/exec";
+
+    async function handleSearch() {
+      const q = document.getElementById('searchQuery').value;
+      const msg = document.getElementById('searchMessage');
+      const updateUi = document.getElementById('update-ui');
+      const selectionUi = document.getElementById('selection-ui');
+      const selectionList = document.getElementById('selection-list');
+      const overlay = document.getElementById('overlay');
+
+      if (!q) return;
+
+      overlay.style.display = 'flex';
+      msg.innerText = "";
+      updateUi.style.display = 'none';
+      selectionUi.style.display = 'none';
+
+      try {
+        const response = await fetch(`${SCRIPT_URL}?action=search&query=${encodeURIComponent(q)}`);
+        const data = await response.json();
+
+        overlay.style.display = 'none';
+
+        if (data && data.length > 1) {
+          selectionUi.style.display = 'block';
+          selectionList.innerHTML = "";
+          data.forEach(person => {
+            const div = document.createElement('div');
+            div.className = "selection-item";
+            div.innerHTML = `<strong>${person.name.toUpperCase()}</strong><br><small>Passport: ${person.passport}</small>`;
+            div.onclick = () => fillForm(person);
+            selectionList.appendChild(div);
+          });
+        } else if (data && data.length === 1) {
+          fillForm(data[0]);
+        } else {
+          msg.innerHTML = "<span class='text-danger'>Rekod tidak dijumpai. Sila cuba lagi.</span>";
+        }
+      } catch (err) {
+        overlay.style.display = 'none';
+        alert("Ralat carian: " + err.message);
+      }
+    }
+
+    function fillForm(p) {
+      document.getElementById('selection-ui').style.display = 'none';
+      document.getElementById('update-ui').style.display = 'block';
+      
+      document.getElementById('rowNumber').value = p.row;
+      document.getElementById('view-nama').innerText = p.name;
+      document.getElementById('view-passport').innerText = p.passport;
+      
+      document.getElementById('field-bilik').value = p.jenisBilik || "Ber-5";
+      document.getElementById('field-bayar').value = p.pembayaran || "RM ";
+      document.getElementById('field-nota').value = p.nota || "";
+
+      document.getElementById('check-passport').checked = p.doc_passport !== "";
+      document.getElementById('check-visa').checked = p.doc_visa !== "";
+      document.getElementById('check-train').checked = p.add_train !== "";
+      document.getElementById('check-makan').checked = p.add_makan !== "";
+      document.getElementById('check-insurans').checked = p.add_insurans !== "";
+      document.getElementById('check-medical').checked = p.add_medical !== "";
+
+      window.scrollTo({ top: 400, behavior: 'smooth' });
+    }
+
+    document.getElementById('updateForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      document.getElementById('overlay').style.display = 'flex';
+
+      const params = new URLSearchParams();
+      params.append('action', 'update');
+      params.append('rowNumber', document.getElementById('rowNumber').value);
+      params.append('jenisBilik', document.getElementById('field-bilik').value);
+      params.append('pembayaran', document.getElementById('field-bayar').value);
+      params.append('nota', document.getElementById('field-nota').value);
+      
+      params.append('doc_passport', document.getElementById('check-passport').checked);
+      params.append('doc_visa', document.getElementById('check-visa').checked);
+      params.append('add_train', document.getElementById('check-train').checked);
+      params.append('add_makan', document.getElementById('check-makan').checked);
+      params.append('add_insurans', document.getElementById('check-insurans').checked);
+      params.append('add_medical', document.getElementById('check-medical').checked);
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: params
+      })
+      .then(() => {
+        document.getElementById('overlay').style.display = 'none';
+        alert("Berjaya! Maklumat telah dikemaskini.");
+        location.reload(); 
+      })
+      .catch(err => {
+        document.getElementById('overlay').style.display = 'none';
+        alert("Ralat simpan: " + err.message);
+      });
+    });
+  </script>
+</body>
+</html>
